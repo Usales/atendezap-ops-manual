@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>AtendeZap — Manual Ops</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Source+Sans+3:wght@400;600;700&family=Syne:wght@600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <div class="layout">
+      <aside class="nav">
+        <p class="brand">Atende<span>Zap</span></p>
+        <p class="nav-sub">Manual ops · copy-paste</p>
+        <nav class="nav-links">
+          <a href="#inicio">Início</a>
+          <a href="#sem-atrito">No ar</a>
+          <a href="#zero">Do zero ao ar</a>
+          <a href="#env">Variáveis .env</a>
+          <a href="#prod">Produção 24h</a>
+          <a href="#tunel">Túnel Cloudflare</a>
+          <a href="#integridade">Integridade</a>
+          <a href="#ia">Prompts para IA</a>
+          <a href="#runbook">Runbook</a>
+        </nav>
+      </aside>
+
+      <main class="main">
+        <header class="hero" id="inicio">
+          <h1>Runbook operacional</h1>
+          <p>
+            Comandos na ordem certa para clonar, configurar, buildar, expor e
+            auditar o AtendeZap. Ajuste o caminho
+            <code>ROOT</code> se o monorepo estiver em outra pasta.
+          </p>
+          <div class="pill-row">
+            <span class="pill on">Baileys-first</span>
+            <span class="pill">Windows + PowerShell</span>
+            <span class="pill">Node 20+</span>
+            <span class="pill">Cloudflare Tunnel</span>
+          </div>
+          <p style="margin-top: 1.1rem">
+            <a class="jump-cta" href="#sem-atrito">Colocar no ar →</a>
+          </p>
+        </header>
+
+        <section id="sem-atrito">
+          <h2>0. No ar — só o essencial</h2>
+          <p class="lead">
+            Dois processos: <strong>servidor</strong> (API + painel na :3000) e
+            <strong>túnel</strong> (URL pública). Escolha o modo, copie e cole no
+            PowerShell.
+          </p>
+
+          <div class="runner">
+            <div class="runner-opts" id="runner-opts" role="radiogroup" aria-label="Modo">
+              <label class="chk">
+                <input type="radio" name="no-ar-mode" value="ambos" checked />
+                Servidor + túnel (abre o servidor em outra janela)
+              </label>
+              <label class="chk">
+                <input type="radio" name="no-ar-mode" value="servidor" />
+                Só servidor (API + painel local)
+              </label>
+              <label class="chk">
+                <input type="radio" name="no-ar-mode" value="tunel" />
+                Só túnel (API já precisa estar no ar)
+              </label>
+              <label class="chk">
+                <input type="checkbox" id="tunel-fixo" />
+                Túnel com URL fixa (<code>tunel-nomeado.ps1</code>)
+              </label>
+            </div>
+
+            <div class="cmd runner-cmd" data-cmd id="runner-cmd-block">
+              <div class="cmd-head">
+                <span>PowerShell · um comando</span>
+                <div class="cmd-actions">
+                  <button type="button" data-copy>Copiar</button>
+                  <a class="btn-link" href="./no-ar.ps1" download>Baixar .ps1</a>
+                </div>
+              </div>
+              <pre id="runner-pre"></pre>
+            </div>
+
+            <ol class="runner-flow">
+              <li>
+                <strong>Servidor</strong> —
+                <code>scripts\servidor.ps1</code> (build + API em
+                <code>http://127.0.0.1:3000</code>)
+              </li>
+              <li>
+                <strong>Túnel</strong> —
+                <code>tunel.ps1</code> (rápido) ou
+                <code>tunel-nomeado.ps1</code> (domínio fixo)
+              </li>
+            </ol>
+
+            <div class="note ok">
+              Ordem: servidor primeiro, túnel depois. No modo “ambos” o script já
+              faz isso (nova janela + espera <code>/health</code>).
+            </div>
+            <div class="note warn">
+              Túnel rápido gera URL que <strong>muda</strong>. Cliente pagante →
+              marque URL fixa (Cloudflare nomeado já configurado).
+            </div>
+          </div>
+        </section>
+
+        <section id="zero">
+          <h2>1. Do zero ao ar (ordem)</h2>
+          <p class="lead">
+            Execute na sequência. Cada bloco tem botão <strong>Copiar</strong>.
+          </p>
+
+          <div class="steps">
+            <div class="step">
+              <h3>Definir pasta raiz</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>PowerShell</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>$ROOT = "c:\Users\gabri\Desktop\Desenvolvimento\atendezap"
+cd $ROOT</pre>
+              </div>
+            </div>
+
+            <div class="step">
+              <h3>Clonar (ou pular se já tem o repo)</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>PowerShell</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>cd c:\Users\gabri\Desktop\Desenvolvimento
+git clone https://github.com/Usales/AtendeZAP.git atendezap
+cd atendezap
+$ROOT = (Get-Location).Path</pre>
+              </div>
+            </div>
+
+            <div class="step">
+              <h3>Dependências + .env</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>PowerShell</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>cd $ROOT
+copy .env.example .env
+# Edite .env: JWT_SECRET (≥32), PAINEL_SENHA_INICIAL, PIX_*, PUBLIC_URL
+npm install</pre>
+              </div>
+              <div class="note warn">
+                <strong>JWT_SECRET</strong> também cifra tokens WA e sessões
+                Baileys. Trocar depois de migrar quebra sessões — faça backup
+                antes.
+              </div>
+            </div>
+
+            <div class="step">
+              <h3>Banco + seed</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>PowerShell</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>cd $ROOT\apps\api
+npx prisma db push
+npx tsx prisma\seed.ts
+cd $ROOT</pre>
+              </div>
+            </div>
+
+            <div class="step">
+              <h3>Dev (dois terminais) ou build prod</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>Dev</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre># Terminal A
+cd $ROOT
+npm run dev
+
+# Terminal B
+cd $ROOT
+npm run dev:painel</pre>
+              </div>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>Produção local (recomendado no PC 24h)</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>cd $ROOT
+powershell -ExecutionPolicy Bypass -File .\scripts\servidor.ps1</pre>
+              </div>
+              <div class="note ok">
+                `servidor.ps1` define <code>ATENDEZAP_PROD=1</code>, roda
+                <code>npm run build</code> (API → <code>dist/</code> + painel) e
+                sobe <code>node dist/index.js</code> em
+                <code>http://0.0.0.0:3000</code>.
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="env">
+          <h2>2. Variáveis críticas (.env)</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Variável</th>
+                <th>Go-live</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><code>JWT_SECRET</code></td>
+                <td>≥32 chars; não reutilize o example</td>
+              </tr>
+              <tr>
+                <td><code>ATENDEZAP_PROD</code></td>
+                <td><code>1</code> no PC servidor</td>
+              </tr>
+              <tr>
+                <td><code>PUBLIC_URL</code> / <code>ALLOWED_ORIGINS</code></td>
+                <td>Domínio HTTPS fixo</td>
+              </tr>
+              <tr>
+                <td><code>ALLOW_TRYCLOUDFLARE</code></td>
+                <td><code>0</code> com cliente real</td>
+              </tr>
+              <tr>
+                <td><code>WHATSAPP_DRY_RUN</code></td>
+                <td><code>false</code> para enviar de verdade</td>
+              </tr>
+              <tr>
+                <td><code>CLOUD_API_ENABLED</code></td>
+                <td><code>0</code> (Baileys). Só <code>1</code> se Graph</td>
+              </tr>
+              <tr>
+                <td><code>PIX_*</code></td>
+                <td>Só no .env local — nunca no git</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>Gerar JWT_SECRET</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>[Convert]::ToBase64String((1..48 | ForEach-Object { Get-Random -Maximum 256 }))</pre>
+          </div>
+        </section>
+
+        <section id="prod">
+          <h2>3. Produção 24h (checklist)</h2>
+          <div class="steps">
+            <div class="step">
+              <h3>Autostart da API</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>Admin PowerShell</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>cd $ROOT
+powershell -ExecutionPolicy Bypass -File .\scripts\instalar-autostart.ps1</pre>
+              </div>
+            </div>
+            <div class="step">
+              <h3>Backup diário + teste de restore</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>PowerShell</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>cd $ROOT
+powershell -ExecutionPolicy Bypass -File .\scripts\instalar-backup.ps1
+powershell -ExecutionPolicy Bypass -File .\scripts\backup-all.ps1
+# Restore: API PARADA
+# powershell -ExecutionPolicy Bypass -File .\scripts\restore-backup.ps1 -Stamp STAMP -StopApi</pre>
+              </div>
+            </div>
+            <div class="step">
+              <h3>Monitor</h3>
+              <div class="cmd" data-cmd>
+                <div class="cmd-head">
+                  <span>PowerShell / UptimeRobot</span>
+                  <button type="button" data-copy>Copiar</button>
+                </div>
+                <pre>powershell -ExecutionPolicy Bypass -File .\scripts\health-watch.ps1
+# Ou UptimeRobot → https://SEU_DOMINIO/health
+# Esperado: JSON com ok + db; whatsapp.open quando QR conectado</pre>
+              </div>
+            </div>
+          </div>
+          <div class="note">
+            Detalhes: <code>atendezap\docs\GOLIVE.md</code> e
+            <code>SERVIDOR.md</code>. Energia do PC: nunca suspender na tomada.
+          </div>
+        </section>
+
+        <section id="tunel">
+          <h2>4. Túnel Cloudflare</h2>
+          <h3>Rápido (URL muda)</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>Com servidor já no ar</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>cd $ROOT
+powershell -ExecutionPolicy Bypass -File .\scripts\tunel.ps1</pre>
+          </div>
+          <h3>Fixo (cliente pagante)</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>Uma vez</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>winget install Cloudflare.cloudflared
+cloudflared tunnel login
+cloudflared tunnel create atendezap
+cloudflared tunnel route dns atendezap painel.SEUDOMINIO.com
+# Configure %USERPROFILE%\.cloudflared\config.yml (ingress → 127.0.0.1:3000)
+cd $ROOT
+powershell -ExecutionPolicy Bypass -File .\scripts\tunel-nomeado.ps1</pre>
+          </div>
+        </section>
+
+        <section id="integridade">
+          <h2>5. Integridade (servidor + projeto)</h2>
+          <p class="lead">
+            Rode estes checks após deploy, restart ou mudança grande.
+          </p>
+
+          <h3>Health HTTP</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>PowerShell</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>$h = Invoke-RestMethod http://127.0.0.1:3000/health
+$h | ConvertTo-Json -Depth 5
+# ok=true, db ok; se db falhar → 503
+Invoke-RestMethod http://127.0.0.1:3000/api/public/info | ConvertTo-Json</pre>
+          </div>
+
+          <h3>Build + testes</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>PowerShell</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>cd $ROOT
+npm run build
+if ($LASTEXITCODE -ne 0) { throw "build falhou" }
+npm test
+# Self-checks pontuais
+npx tsx apps\api\src\panel\schemas\msg-actions-check.mjs
+npx tsx apps\api\src\secret-box-check.ts
+npx tsx apps\api\src\billing.selfcheck.ts</pre>
+          </div>
+
+          <h3>Arquitetura / arquivos críticos existem</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>PowerShell</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>cd $ROOT
+$must = @(
+  "apps\api\src\panel\routes.ts",
+  "apps\api\src\panel\routes\mensagens.ts",
+  "apps\api\src\baileys\manager.ts",
+  "apps\api\src\baileys\outbound.ts",
+  "apps\api\src\order-quiz.ts",
+  "apps\api\src\secret-box.ts",
+  "apps\api\src\campanha-envio.ts",
+  "apps\painel\src\components\MsgActions.tsx",
+  "apps\painel\src\styles.css",
+  "apps\painel\src\styles\inbox.css",
+  ".env.example",
+  "scripts\servidor.ps1"
+)
+$missing = $must | Where-Object { -not (Test-Path $_) }
+if ($missing) { $missing; throw "faltam arquivos" } else { "ok: estrutura presente" }
+
+# start:prod deve ser node dist (não tsx)
+Select-String -Path apps\api\package.json -Pattern '"start:prod"'
+# Cloud default off
+Select-String -Path .env.example -Pattern 'CLOUD_API_ENABLED'</pre>
+          </div>
+
+          <h3>Git limpo / sem segredos</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>PowerShell</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>cd $ROOT
+git status -sb
+git check-ignore -v .env apps\api\sessions apps\api\uploads backups
+# Não deve listar .env como tracked
+git ls-files .env apps/api/sessions apps/api/uploads 2>$null</pre>
+          </div>
+
+          <h3>Processo + porta</h3>
+          <div class="cmd" data-cmd>
+            <div class="cmd-head">
+              <span>PowerShell</span>
+              <button type="button" data-copy>Copiar</button>
+            </div>
+            <pre>Get-NetTCPConnection -LocalPort 3000 -ErrorAction SilentlyContinue |
+  Select-Object State, OwningProcess
+Get-Process node -ErrorAction SilentlyContinue |
+  Select-Object Id, CPU, WorkingSet64</pre>
+          </div>
+        </section>
+
+        <section id="ia">
+          <h2>6. Prompts para IA (Cursor / cloud)</h2>
+          <p class="lead">
+            Cole no Agent. Ajuste o caminho absoluto do monorepo se necessário.
+          </p>
+
+          <div class="prompt-card">
+            <h4>Auditoria de integridade pós-deploy</h4>
+            <div class="cmd" data-cmd>
+              <div class="cmd-head">
+                <span>Prompt</span>
+                <button type="button" data-copy>Copiar</button>
+              </div>
+              <pre>Repo: c:\Users\gabri\Desktop\Desenvolvimento\atendezap
+
+Faça uma auditoria de integridade READ-ONLY e reporte:
+1) scripts start:prod / servidor.ps1 usam node dist (não tsx em prod)?
+2) CLOUD_API_ENABLED default e se /webhook está gated?
+3) JWT_SECRET usado em secret-box / encrypted-auth-state?
+4) /health checa db + whatsapp?
+5) Arquivos sensíveis no gitignore (.env, sessions, uploads, *.db)?
+6) Rotas mensagens (responder/reagir/encaminhar) usam zod?
+7) Baileys: imports externos só via manager.js barrel?
+
+Rode npm run build -w @atendezap/api e npm run build -w apps/painel.
+Liste falhas e riscos; não commit unless I ask.</pre>
+            </div>
+          </div>
+
+          <div class="prompt-card">
+            <h4>Smoke go-live</h4>
+            <div class="cmd" data-cmd>
+              <div class="cmd-head">
+                <span>Prompt</span>
+                <button type="button" data-copy>Copiar</button>
+              </div>
+              <pre>No monorepo AtendeZap, valide o caminho de go-live Baileys-first:
+- Compare .env.example com docs/GOLIVE.md e SERVIDOR.md
+- Confirme backup via VACUUM INTO e restore exige API parada
+- Confirme Pix não está hardcoded em config.ts
+- Liste comandos PowerShell exatos (ordem) para subir do zero neste PC
+Não altere código; só relatório em PT-BR.</pre>
+            </div>
+          </div>
+
+          <div class="prompt-card">
+            <h4>Regressão inbox / ações WA</h4>
+            <div class="cmd" data-cmd>
+              <div class="cmd-head">
+                <span>Prompt</span>
+                <button type="button" data-copy>Copiar</button>
+              </div>
+              <pre>Verifique se as ações de mensagem (quote, edit, react, forward, multi-select, delete)
+estão ligadas ponta a ponta: MsgActions.tsx → panel/routes/mensagens.ts →
+baileys/outbound.ts → msg-extra.ts / schema Mensagem.
+Liste gaps (UI sem rota, rota sem Baileys, ingest incompleto). Não implemente ainda.</pre>
+            </div>
+          </div>
+        </section>
+
+        <section id="runbook">
+          <h2>7. Runbook rápido</h2>
+          <table>
+            <thead>
+              <tr>
+                <th>Problema</th>
+                <th>Ação</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Painel fora</td>
+                <td>Task Scheduler / <code>servidor.ps1</code> · <code>/health</code></td>
+              </tr>
+              <tr>
+                <td>Túnel caiu</td>
+                <td><code>tunel-nomeado.ps1</code> ou serviço cloudflared</td>
+              </tr>
+              <tr>
+                <td>WhatsApp off</td>
+                <td>Painel → Conexão → novo QR</td>
+              </tr>
+              <tr>
+                <td>DB / dados</td>
+                <td>Pare API → <code>restore-backup.ps1 -Stamp …</code></td>
+              </tr>
+              <tr>
+                <td>Inadimplente</td>
+                <td>Situação / <code>pagoAte</code> (bloqueia outbound)</td>
+              </tr>
+              <tr>
+                <td>Webhook 404</td>
+                <td>Esperado com <code>CLOUD_API_ENABLED=0</code></td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="note warn">
+            Não publique <code>.env</code>, <code>sessions/</code>,
+            <code>uploads/</code> nem backups com dados de clientes.
+          </div>
+        </section>
+
+        <p class="footer">
+          AtendeZap ops manual · site estático irmão do monorepo · atualizado com
+          ondas arquitetura #1–49
+        </p>
+      </main>
+    </div>
+    <script src="./app.js"></script>
+  </body>
+</html>
